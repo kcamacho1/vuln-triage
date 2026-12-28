@@ -1,0 +1,24 @@
+name: Regression and security checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python regression and security tests
+        run: python3 app.py --test
+      - name: JavaScript syntax check
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          html = pathlib.Path('index.html').read_text()
+          source = re.search(r'<script>(.*?)</script>', html, re.S).group(1)
+          pathlib.Path('/tmp/portfolio-check.js').write_text(source)
+          PY
+          node --check /tmp/portfolio-check.js
